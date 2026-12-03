@@ -1,0 +1,43 @@
+name: cs2-market-pulse
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: cs2market-db
+    environment:
+      POSTGRES_DB: cs2market
+      POSTGRES_USER: cs2
+      POSTGRES_PASSWORD: cs2secret
+    ports:
+      - "5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cs2 -d cs2market"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cs2market-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HTTP_ADDR: ":8080"
+      DATABASE_URL: "postgres://cs2:cs2secret@postgres:5432/cs2market?sslmode=disable"
+      DATA_SOURCE: "demo"
+      DEMO_SEED: "true"
+      DEMO_SEED_DAYS: "120"
+      COLLECT_INTERVAL: "1h"
+      COLLECT_ON_START: "false"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

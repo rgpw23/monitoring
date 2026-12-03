@@ -1,0 +1,166 @@
+{{define "content"}}
+<section class="page-head reveal">
+  <div class="page-head__text">
+    <p class="eyebrow"><span class="eyebrow__line"></span>Справка · формулы</p>
+    <h1>Методика расчёта</h1>
+    <p class="lead">Как система превращает набор котировок Steam и CSFloat в индексы инфляции, курс внутренней валюты и оценку доступности механик.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/monitoring">Состав корзины</a>
+  </div>
+</section>
+
+<section class="formula-grid reveal">
+  <article class="card formula-card">
+    <span class="formula-card__index">01</span>
+    <h2>Индекс потребительских цен</h2>
+    <div class="formula">CPI<sub>t</sub> = 100 · Σ w<sub>i</sub> · (P<sub>i,t</sub> / P<sub>i,0</sub>) / Σ w<sub>i</sub></div>
+    <p>Это индекс Ласпейреса: веса <b>w<sub>i</sub></b> фиксируют структуру расходов, а отношение текущей цены к базовой <b>P<sub>i,0</sub></b> показывает удорожание каждой позиции. Базовая цена фиксируется при первом попадании предмета в корзину.</p>
+  </article>
+
+  <article class="card formula-card">
+    <span class="formula-card__index">02</span>
+    <h2>Темп инфляции</h2>
+    <div class="formula">I(Δ) = (CPI<sub>t</sub> / CPI<sub>t−Δ</sub> − 1) · 100%</div>
+    <p>Сравнение текущего индекса со срезом 24 часа, 7 дней или 30 дней назад. Если значение положительное — это инфляция, если отрицательное — дефляция. Период выбирается по ближайшему доступному срезу.</p>
+  </article>
+
+  <article class="card formula-card">
+    <span class="formula-card__index">03</span>
+    <h2>Курс внутриигровой валюты</h2>
+    <div class="formula">K = Σ w<sub>i</sub> · P<sub>i</sub><sup>Steam</sup> / Σ w<sub>i</sub> · P<sub>i</sub><sup>CSFloat</sup></div>
+    <p>Отношение стоимости одной и той же корзины в Steam USD и в реальных долларах на P2P-площадке. Значение <b>K &gt; 1</b> означает, что внутренний баланс стоит меньше своего номинала: на 1 Steam $ можно купить примерно <b>1 / K</b> реального доллара.</p>
+  </article>
+
+  <article class="card formula-card">
+    <span class="formula-card__index">04</span>
+    <h2>Спред по предмету</h2>
+    <div class="formula">S<sub>i</sub> = (P<sub>i</sub><sup>Steam</sup> − P<sub>i</sub><sup>CSFloat</sup>) / P<sub>i</sub><sup>CSFloat</sup> · 100%</div>
+    <p>Показывает переплату при покупке через Steam по сравнению с реальным долларом. Используется в каталоге и на графике спреда. Медианная цена CSFloat сглаживает выбросы в листингах.</p>
+  </article>
+
+  <article class="card formula-card">
+    <span class="formula-card__index">05</span>
+    <h2>Доступность базовых механик</h2>
+    <div class="formula">A = P<sub>case</sub> / 2.49</div>
+    <p>Отношение рыночной цены стандартного кейса к фиксированной внутриигровой цене ключа ($2.49). Чем ниже значение, тем дешевле открывать кейсы относительно официальной цены механики.</p>
+  </article>
+</section>
+
+<section class="grid-2 reveal">
+  <article class="card">
+    <header class="card__head">
+      <div>
+        <h2>Почему такая корзина</h2>
+        <p class="card__sub">Структура расходов условного игрока</p>
+      </div>
+    </header>
+    <div class="composition">
+      {{range .Dashboard.Categories}}
+      <div class="composition__row">
+        <div class="composition__legend">
+          <span class="badge badge--{{.Category}}">{{.Label}}</span>
+          <span class="muted">{{.Items}} предм.</span>
+        </div>
+        <div class="composition__bar" aria-hidden="true"><span style="width: {{weightPct .Weight}}"></span></div>
+        <b>{{weightPct .Weight}}</b>
+      </div>
+      {{end}}
+    </div>
+    <ul class="method-list">
+      <li><b>Кейсы (50%)</b> — базовая механика получения предметов, наиболее чувствительная к инфляции.</li>
+      <li><b>Масс-маркет оружие (34%)</b> — повседневные покупки игроков и ликвидные скины.</li>
+      <li><b>Капсулы (9%)</b> — сезонные и коллекционные товары с ограниченным предложением.</li>
+      <li><b>Ножи и перчатки (7%)</b> — дорогой сегмент с малым весом, чтобы не искажать индекс.</li>
+    </ul>
+  </article>
+
+  <article class="card">
+    <header class="card__head">
+      <div>
+        <h2>Источники данных</h2>
+        <p class="card__sub">Два независимых рынка</p>
+      </div>
+    </header>
+    <div class="source-list">
+      <div class="source">
+        <span class="source__mark source__mark--steam">S</span>
+        <div>
+          <h3>Steam Community Market</h3>
+          <p>Метод <code>priceoverview</code> для appid 730, валюта USD. Используются минимальная (lowest) или медианная цена, объём продаж и метка времени среза.</p>
+        </div>
+      </div>
+      <div class="source">
+        <span class="source__mark source__mark--cash">C</span>
+        <div>
+          <h3>CSFloat</h3>
+          <p>Публичные листинги P2P-площадки в реальных долларах. Берётся медиана нескольких самых дешёвых предложений — это устойчивее одного листинга.</p>
+        </div>
+      </div>
+    </div>
+    <div class="limits">
+      <h3>Ограничения модели</h3>
+      <ul class="method-list">
+        <li>История начинается с момента запуска системы: публичный API Steam не отдаёт полный архив цен.</li>
+        <li>CSFloat — выборка листингов, а не полный стакан; возможны просадки ликвидности.</li>
+        <li>Баланс Steam не конвертируется в фиат официально — коэффициент отражает рыночную альтернативу, а не гарантированный курс.</li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section class="grid-2 reveal">
+  <article class="card">
+    <header class="card__head">
+      <div>
+        <h2>Состав корзины</h2>
+        <p class="card__sub">{{.AllItems}} предметов в каталоге · {{.MonitoredItems}} в мониторинге · {{len .BasketItems}} в корзине</p>
+      </div>
+    </header>
+    <div class="table-scroll table-scroll--tall">
+      <table class="data-table data-table--compact">
+        <thead>
+          <tr>
+            <th scope="col">Предмет</th>
+            <th scope="col">Категория</th>
+            <th scope="col" class="num">Вес</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .BasketItems}}
+          <tr>
+            <td><a href="/items/{{.ID}}">{{.DisplayName}}</a></td>
+            <td>{{template "categoryBadge" .Category}}</td>
+            <td class="num">{{weightPct .Weight}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card">
+    <header class="card__head">
+      <div>
+        <h2>Надёжность и целостность</h2>
+        <p class="card__sub">Нефункциональные требования</p>
+      </div>
+    </header>
+    <ul class="method-list method-list--spaced">
+      <li><b>Rate limits.</b> При HTTP 429 и 5xx коллектор повторяет запрос с экспоненциальной задержкой и jitter, учитывая заголовок Retry-After.</li>
+      <li><b>Транзакции.</b> Пакет котировок записывается одной транзакцией; срезы уникальны по паре «предмет + площадка + время».</li>
+      <li><b>Миграции.</b> Схема БД разворачивается SQL-миграциями, встроенными в бинарник, с журналом применённых версий.</li>
+      <li><b>Идемпотентность.</b> Повторный сбор за тот же момент обновляет цену, а не создаёт дубликат.</li>
+      <li><b>Деградация.</b> Если одна площадка недоступна, вторая всё равно сохраняется, а индексы считаются по доступным данным.</li>
+    </ul>
+    {{if .Dashboard.Latest}}
+    <div class="status-box">
+      <div><span>CPI</span><b>{{decimal .Dashboard.Latest.CPI 2}}</b></div>
+      <div><span>Курс</span><b>{{ratio .Dashboard.Latest.SteamRate}}</b></div>
+      <div><span>Доступность</span><b>{{decimal .Dashboard.Latest.Accessibility 2}}×</b></div>
+      <div><span>Срез</span><b>{{datetime .Dashboard.LastUpdated}}</b></div>
+    </div>
+    {{end}}
+  </article>
+</section>
+{{end}}

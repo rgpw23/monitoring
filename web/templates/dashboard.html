@@ -1,0 +1,224 @@
+{{define "content"}}
+<section class="page-head reveal">
+  <div class="page-head__text">
+    <p class="eyebrow"><span class="eyebrow__line"></span>Мониторинг · Counter-Strike 2</p>
+    <h1>Инфляция внутриигровой экономики</h1>
+    <p class="lead">Покупательная способность баланса Steam: индекс потребительских цен, курс Steam USD к реальному доллару и доступность базовых механик.</p>
+  </div>
+  <div class="page-head__actions">
+    {{if .Dashboard.HasData}}
+    <div class="updated">
+      <span class="updated__label">Последний срез</span>
+      <strong>{{datetime .Dashboard.LastUpdated}}</strong>
+      <span class="muted">{{ago .Dashboard.LastUpdated}}</span>
+    </div>
+    {{end}}
+    <form method="post" action="/admin/collect">
+      {{template "csrf" .}}
+      <button class="btn btn--primary" type="submit">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Обновить котировки
+      </button>
+    </form>
+  </div>
+</section>
+
+{{if not .Dashboard.HasData}}
+<section class="card empty-state reveal">
+  <div class="empty-state__icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+  </div>
+  <h2>Данных пока нет</h2>
+  <p>Добавьте предметы в каталог и запустите сбор котировок — индексы появятся после первого успешного цикла.</p>
+  <div class="empty-state__actions">
+    <a class="btn btn--ghost" href="/market">Открыть рынок</a>
+    <form method="post" action="/admin/collect">
+      {{template "csrf" .}}
+      <button class="btn btn--primary" type="submit">Запустить сбор</button>
+    </form>
+  </div>
+</section>
+{{else}}
+<section class="metrics reveal">
+  <article class="metric card">
+    <div class="metric__top">
+      <span class="metric__label">Инфляция за 30 дней</span>
+      <span class="metric__icon metric__icon--violet" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 17 10 11l3 3 7-8M20 6h-5m5 0v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+    <div class="metric__value {{classPtr .Dashboard.Inflation.D30}}">{{pctPtr .Dashboard.Inflation.D30}}</div>
+    <div class="metric__foot">
+      <span>24 часа: <b class="{{classPtr .Dashboard.Inflation.H24}}">{{pctPtr .Dashboard.Inflation.H24}}</b></span>
+      <span>7 дней: <b class="{{classPtr .Dashboard.Inflation.D7}}">{{pctPtr .Dashboard.Inflation.D7}}</b></span>
+    </div>
+  </article>
+
+  <article class="metric card">
+    <div class="metric__top">
+      <span class="metric__label">Курс Steam USD</span>
+      <span class="metric__icon metric__icon--cyan" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 7h10M7 12h10M7 17h6M4 4v16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+    </div>
+    <div class="metric__value">{{if .Dashboard.Latest.SteamRate}}{{ratio .Dashboard.Latest.SteamRate}}{{else}}—{{end}}</div>
+    <div class="metric__foot">
+      <span>1 Steam $ = {{if .Dashboard.Latest.SteamRate}}{{ratio .Dashboard.Latest.SteamRate}} реального ${{else}}нет данных CSFloat{{end}}</span>
+    </div>
+  </article>
+
+  <article class="metric card">
+    <div class="metric__top">
+      <span class="metric__label">Индекс корзины (CPI)</span>
+      <span class="metric__icon metric__icon--blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 7h16l-1.5 12.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5L4 7Zm4 0V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M9 12v4m6-4v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+    <div class="metric__value">{{decimal .Dashboard.Latest.CPI 2}}</div>
+    <div class="metric__foot">
+      <span>База 100 · корзина $100 → <b>{{usd .Dashboard.Latest.CPI}}</b></span>
+    </div>
+  </article>
+
+  <article class="metric card">
+    <div class="metric__top">
+      <span class="metric__label">Доступность кейса</span>
+      <span class="metric__icon metric__icon--amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Zm0 0v18M3.5 7.5 12 12l8.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+    <div class="metric__value">{{decimal .Dashboard.Latest.Accessibility 2}}<span class="metric__unit">×</span></div>
+    <div class="metric__foot">
+      <span>Кейс {{usd .Dashboard.Latest.CasePriceUSD}} · ключ {{usd .Dashboard.Latest.KeyPriceUSD}}</span>
+    </div>
+  </article>
+</section>
+
+<section class="chart-grid reveal">
+  <article class="card chart-card">
+    <header class="card__head">
+      <div>
+        <h2>Индекс потребительских цен</h2>
+        <p class="card__sub">CPI · база 100 на начало наблюдений</p>
+      </div>
+      <div class="segmented" role="group" aria-label="Период графика">
+        <button type="button" data-period="24h">24ч</button>
+        <button type="button" data-period="7d">7д</button>
+        <button type="button" data-period="30d" class="is-active">30д</button>
+      </div>
+    </header>
+    <div class="chart-wrap chart-wrap--lg">
+      <canvas id="cpiChart" role="img" aria-label="Динамика индекса потребительских цен"></canvas>
+    </div>
+    <footer class="chart-foot">
+      <span class="legend"><i class="legend__dot legend__dot--brand"></i>CPI, пункты</span>
+      <span class="muted">Текущее значение: <b>{{decimal .Dashboard.Latest.CPI 2}}</b></span>
+    </footer>
+  </article>
+
+  <article class="card side-card">
+    <header class="card__head">
+      <div>
+        <h2>Курс Steam USD</h2>
+        <p class="card__sub">Корзина Steam к корзине CSFloat</p>
+      </div>
+      <span class="badge badge--neutral">Real USD</span>
+    </header>
+    <div class="big-rate">
+      <span class="big-rate__value">{{if .Dashboard.Latest.SteamRate}}{{ratio .Dashboard.Latest.SteamRate}}{{else}}—{{end}}</span>
+      <span class="big-rate__unit">Steam $ / Real $</span>
+    </div>
+    <p class="side-card__text">
+      {{if .Dashboard.Latest.SteamRate}}
+      Внутриигровые цены выше P2P на <b>{{pct (rateSpread .Dashboard.Latest.SteamRate)}}</b>. Чем выше коэффициент, тем меньше реальная покупательная способность баланса Steam.
+      {{else}}
+      Данных CSFloat недостаточно для расчёта коэффициента. Проверьте доступ к API.
+      {{end}}
+    </p>
+    <div class="chart-wrap chart-wrap--sm">
+      <canvas id="rateChart" role="img" aria-label="Динамика курса Steam USD"></canvas>
+    </div>
+    <footer class="chart-foot">
+      <span class="legend"><i class="legend__dot legend__dot--cyan"></i>Коэффициент</span>
+      <span class="muted">за выбранный период</span>
+    </footer>
+  </article>
+</section>
+
+<section class="grid-2 reveal">
+  <article class="card movers-card">
+    <header class="card__head">
+      <div>
+        <h2><span class="trend-dot trend-dot--up" aria-hidden="true"></span>Лидеры роста</h2>
+        <p class="card__sub">Изменение цены Steam за 24 часа</p>
+      </div>
+      <a class="btn btn--link" href="/market">Весь рынок →</a>
+    </header>
+    {{if .Dashboard.Gainers}}
+    <div class="movers">
+      {{range .Dashboard.Gainers}}
+      <a class="mover" href="/items/{{.Item.ID}}">
+        <span class="mover__avatar mover__avatar--{{.Item.Category}}" aria-hidden="true">{{categoryCode .Item.Category}}</span>
+        <span class="mover__body">
+          <strong>{{.Item.DisplayName}}</strong>
+          <small>{{.Item.Category.Label}} · {{money .PriceCents}}</small>
+        </span>
+        <span class="delta {{changeClass .ChangePct}}">{{pct .ChangePct}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="empty-inline">Недостаточно данных для расчёта изменения за 24 часа.</p>
+    {{end}}
+  </article>
+
+  <article class="card movers-card">
+    <header class="card__head">
+      <div>
+        <h2><span class="trend-dot trend-dot--down" aria-hidden="true"></span>Лидеры падения</h2>
+        <p class="card__sub">Изменение цены Steam за 24 часа</p>
+      </div>
+      <a class="btn btn--link" href="/market">Весь рынок →</a>
+    </header>
+    {{if .Dashboard.Losers}}
+    <div class="movers">
+      {{range .Dashboard.Losers}}
+      <a class="mover" href="/items/{{.Item.ID}}">
+        <span class="mover__avatar mover__avatar--{{.Item.Category}}" aria-hidden="true">{{categoryCode .Item.Category}}</span>
+        <span class="mover__body">
+          <strong>{{.Item.DisplayName}}</strong>
+          <small>{{.Item.Category.Label}} · {{money .PriceCents}}</small>
+        </span>
+        <span class="delta {{changeClass .ChangePct}}">{{pct .ChangePct}}</span>
+      </a>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="empty-inline">За последние 24 часа падения не зафиксированы.</p>
+    {{end}}
+  </article>
+</section>
+
+<section class="card composition-card reveal">
+  <header class="card__head">
+    <div>
+      <h2>Структура потребительской корзины</h2>
+      <p class="card__sub">{{.Dashboard.Counts.Basket}} предметов · веса нормализуются при расчёте CPI</p>
+    </div>
+    <a class="btn btn--ghost" href="/methodology">Методика расчёта</a>
+  </header>
+  <div class="composition">
+    {{range .Dashboard.Categories}}
+    <div class="composition__row">
+      <div class="composition__legend">
+        <span class="badge badge--{{.Category}}">{{.Label}}</span>
+        <span class="muted">{{.Items}} предм.</span>
+      </div>
+      <div class="composition__bar" aria-hidden="true"><span style="width: {{weightPct .Weight}}"></span></div>
+      <b>{{weightPct .Weight}}</b>
+    </div>
+    {{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

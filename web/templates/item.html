@@ -1,0 +1,171 @@
+{{define "content"}}
+<nav class="breadcrumbs reveal" aria-label="Хлебные крошки">
+  <a href="/market">Рынок</a>
+  <span aria-hidden="true">/</span>
+  <span>{{.Detail.Item.DisplayName}}</span>
+</nav>
+
+<section class="page-head page-head--item reveal">
+  <div class="page-head__text">
+    <div class="title-row">
+      <h1>{{.Detail.Item.DisplayName}}</h1>
+      {{template "categoryBadge" .Detail.Item.Category}}
+      {{if .Detail.Item.InBasket}}<span class="tag tag--basket">в корзине</span>{{else}}<span class="tag">вне корзины</span>{{end}}
+    </div>
+    <p class="mono muted item-hash">{{.Detail.Item.MarketHashName}}</p>
+    <p class="lead">Вес в корзине: <b>{{weightPct .Detail.Item.Weight}}</b> · базовая цена: <b>{{moneyPtr .Detail.BaselineCents}}</b></p>
+  </div>
+  <div class="price-hero">
+    <div class="price-hero__block">
+      <span>Steam Market</span>
+      <strong>{{with .Detail.Steam}}{{money .PriceCents}}{{else}}—{{end}}</strong>
+      <small>{{with .Detail.Steam}}{{datetime .CapturedAt}}{{else}}нет данных{{end}}</small>
+    </div>
+    <div class="price-hero__block">
+      <span>CSFloat · Real USD</span>
+      <strong class="is-cash">{{with .Detail.CSFloat}}{{money .PriceCents}}{{else}}—{{end}}</strong>
+      <small>{{with .Detail.CSFloat}}{{datetime .CapturedAt}}{{else}}нет данных{{end}}</small>
+    </div>
+  </div>
+</section>
+
+<section class="metrics metrics--4 reveal">
+  <article class="metric card">
+    <div class="metric__top">
+      <span class="metric__label">Спред Steam → CSFloat</span>
+      <span class="metric__icon metric__icon--violet" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+    <div class="metric__value {{classPtr .Detail.Spread}}">{{pctPtr .Detail.Spread}}</div>
+    <div class="metric__foot"><span>Насколько Steam-цена выше цены реального доллара</span></div>
+  </article>
+
+  {{range .Detail.Changes}}
+  <article class="metric card">
+    <div class="metric__top">
+      <span class="metric__label">Steam · {{.Label}}</span>
+      <span class="metric__icon metric__icon--blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 17 10 11l3 3 7-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+    <div class="metric__value {{classPtr .Steam}}">{{pctPtr .Steam}}</div>
+    <div class="metric__foot">
+      <span>CSFloat: <b class="{{classPtr .CSFloat}}">{{pctPtr .CSFloat}}</b></span>
+    </div>
+  </article>
+  {{end}}
+</section>
+
+<section class="chart-grid chart-grid--item reveal">
+  <article class="card chart-card">
+    <header class="card__head">
+      <div>
+        <h2>Динамика цен</h2>
+        <p class="card__sub">Steam USD и реальный доллар CSFloat</p>
+      </div>
+      <div class="segmented" role="group" aria-label="Период графика">
+        <button type="button" data-item-period="7">7д</button>
+        <button type="button" data-item-period="30" class="is-active">30д</button>
+        <button type="button" data-item-period="90">90д</button>
+      </div>
+    </header>
+    <div class="chart-wrap chart-wrap--lg" data-item-id="{{.Detail.Item.ID}}" id="priceChartHost">
+      <canvas id="priceChart" role="img" aria-label="Исторический график цен"></canvas>
+    </div>
+    <footer class="chart-foot">
+      <span class="legend"><i class="legend__dot legend__dot--brand"></i>Steam</span>
+      <span class="legend"><i class="legend__dot legend__dot--cyan"></i>CSFloat</span>
+      <span class="muted" id="priceChartCaption">за 30 дней</span>
+    </footer>
+  </article>
+
+  <article class="card chart-card">
+    <header class="card__head">
+      <div>
+        <h2>Динамика спреда</h2>
+        <p class="card__sub">(Steam − CSFloat) / CSFloat</p>
+      </div>
+      <span class="badge badge--neutral">%</span>
+    </header>
+    <div class="chart-wrap chart-wrap--lg">
+      <canvas id="spreadChart" role="img" aria-label="Исторический график спреда"></canvas>
+    </div>
+    <footer class="chart-foot">
+      <span class="legend"><i class="legend__dot legend__dot--violet"></i>Спред</span>
+      <span class="muted">Положительное значение — Steam дороже</span>
+    </footer>
+  </article>
+</section>
+
+<section class="grid-2 reveal">
+  <article class="card">
+    <header class="card__head">
+      <div>
+        <h2>Последние котировки</h2>
+        <p class="card__sub">Синхронизированные срезы обеих площадок</p>
+      </div>
+    </header>
+    <div class="table-scroll">
+      <table class="data-table data-table--compact">
+        <thead>
+          <tr>
+            <th scope="col">Время</th>
+            <th scope="col" class="num">Steam</th>
+            <th scope="col" class="num">CSFloat</th>
+            <th scope="col" class="num">Спред</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Detail.Recent}}
+          <tr>
+            <td>{{datetime .CapturedAt}}</td>
+            <td class="num">{{if .SteamCents}}{{money .SteamCents}}{{else}}—{{end}}</td>
+            <td class="num">{{if .CSFloatCents}}{{money .CSFloatCents}}{{else}}—{{end}}</td>
+            <td class="num"><span class="delta {{classPtr .Spread}}">{{pctPtr .Spread}}</span></td>
+          </tr>
+          {{else}}
+          <tr><td colspan="4" class="muted">История котировок пока пуста.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card">
+    <header class="card__head">
+      <div>
+        <h2>Параметры расчёта</h2>
+        <p class="card__sub">Данные, влияющие на CPI</p>
+      </div>
+    </header>
+    <dl class="facts">
+      <div>
+        <dt>Категория</dt>
+        <dd>{{template "categoryBadge" .Detail.Item.Category}}</dd>
+      </div>
+      <div>
+        <dt>Вес в корзине</dt>
+        <dd>{{weightPct .Detail.Item.Weight}}</dd>
+      </div>
+      <div>
+        <dt>Базовая цена (P₀)</dt>
+        <dd>{{moneyPtr .Detail.BaselineCents}}</dd>
+      </div>
+      <div>
+        <dt>Объём продаж Steam</dt>
+        <dd>{{with .Detail.Steam}}{{.Volume}}{{else}}—{{end}}</dd>
+      </div>
+      <div>
+        <dt>Листинги CSFloat</dt>
+        <dd>{{with .Detail.CSFloat}}{{.Volume}}{{else}}—{{end}}</dd>
+      </div>
+      <div>
+        <dt>market_hash_name</dt>
+        <dd class="mono small">{{.Detail.Item.MarketHashName}}</dd>
+      </div>
+    </dl>
+    <a class="btn btn--ghost btn--block" href="/monitoring?q={{.Detail.Item.MarketHashName}}">Редактировать в мониторинге</a>
+  </article>
+</section>
+{{end}}

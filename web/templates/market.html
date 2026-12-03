@@ -1,0 +1,105 @@
+{{define "content"}}
+<section class="page-head reveal">
+  <div class="page-head__text">
+    <p class="eyebrow"><span class="eyebrow__line"></span>Обзор · все предметы</p>
+    <h1>Рынок CS2</h1>
+    <p class="lead">Статистика по всему каталогу: цены Steam и CSFloat, спред, изменение за сутки и объём продаж. Любой предмет можно добавить в мониторинг одним нажатием.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="/monitoring">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      Мои предметы · {{.MonitoredCount}}
+    </a>
+    <a class="btn btn--ghost" href="/monitoring#add-item">Добавить по имени</a>
+  </div>
+</section>
+
+<section class="card toolbar-card reveal">
+  <form class="toolbar" method="get" action="/market">
+    <label class="search">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input type="search" name="q" value="{{.Filter.Search}}" placeholder="Поиск по названию или market_hash_name" aria-label="Поиск предмета">
+    </label>
+    <input type="hidden" name="category" value="{{.Filter.Category}}">
+    <button class="btn btn--ghost" type="submit">Найти</button>
+    {{if or .Filter.Search .Filter.Category}}
+    <a class="btn btn--link" href="/market">Сбросить</a>
+    {{end}}
+    <span class="toolbar__stat">Найдено: <b>{{.FoundCount}}</b> из {{.TotalCount}}</span>
+  </form>
+
+  <div class="chips">
+    <a class="chip {{if eq .Filter.Category ""}}is-active{{end}}" href="/market?q={{.Filter.Search}}">Все</a>
+    {{range .Categories}}
+    <a class="chip {{if eq $.Filter.Category .}}is-active{{end}}" href="/market?category={{.}}&q={{$.Filter.Search}}">{{.Label}}</a>
+    {{end}}
+  </div>
+</section>
+
+<section class="card table-card reveal">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Предмет</th>
+          <th scope="col">Категория</th>
+          <th scope="col" class="num">Steam</th>
+          <th scope="col" class="num">CSFloat</th>
+          <th scope="col" class="num">Спред</th>
+          <th scope="col" class="num">Δ 24ч</th>
+          <th scope="col" class="num">Объём Steam</th>
+          <th scope="col"><span class="sr-only">Мониторинг</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Items}}
+        <tr>
+          <td class="item-cell">
+            <a href="/items/{{.Item.ID}}">{{.Item.DisplayName}}</a>
+            <small>{{.Item.MarketHashName}}</small>
+          </td>
+          <td>{{template "categoryBadge" .Item.Category}}</td>
+          <td class="num">
+            {{with .Steam}}<span class="price">{{money .PriceCents}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="num">
+            {{with .CSFloat}}<span class="price price--cash">{{money .PriceCents}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="num">
+            {{with spreadOf .}}<span class="delta {{classPtr .}}">{{pctPtr .}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="num">
+            {{with steamChange .}}<span class="delta {{classPtr .}}">{{pctPtr .}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="num">{{with .Steam}}{{.Volume}}{{else}}<span class="muted">—</span>{{end}}</td>
+          <td class="actions">
+            {{if .Item.Monitored}}
+            <a class="tag tag--basket" href="/monitoring">в мониторинге</a>
+            {{else}}
+            <form method="post" action="/items/{{.Item.ID}}/monitor" class="inline-form">
+              {{template "csrf" $}}
+              <input type="hidden" name="monitored" value="1">
+              <input type="hidden" name="back" value="/market">
+              <button type="submit" class="btn btn--tiny btn--primary">В мониторинг</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="8">
+            <div class="empty-inline">
+              <strong>Ничего не найдено.</strong>
+              <span>Измените поиск или категорию.</span>
+            </div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <footer class="table-card__foot">
+    <span class="muted">В каталоге {{.TotalCount}} предметов. CS2 содержит тысячи предметов — каталог можно расширять вручную на странице «Мониторинг».</span>
+  </footer>
+</section>
+{{end}}

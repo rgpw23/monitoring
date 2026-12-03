@@ -1,0 +1,21 @@
+# Binaries
+/bin/
+/tmp/
+*.exe
+*.test
+*.out
+
+# Environment
+.env
+.env.local
+
+.pdf
+.docx
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Local PostgreSQL cluster used for development
+/.pgdata/

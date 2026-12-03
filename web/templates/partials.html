@@ -1,0 +1,5 @@
+{{define "csrf"}}<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">{{end}}
+
+{{define "categoryBadge"}}<span class="badge badge--{{.}}">{{.Label}}</span>{{end}}
+
+{{define "delta"}}<span class="delta {{classPtr .}}">{{pctPtr .}}</span>{{end}}

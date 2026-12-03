@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.local
+.pgdata
+bin
+tmp
+*.log
+.DS_Store
+README.md
+docs

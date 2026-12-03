@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="error-page reveal">
+  <div class="card error-card">
+    <span class="error-code">{{.Code}}</span>
+    <h1>{{.Title}}</h1>
+    <p>{{.Message}}</p>
+    <div class="empty-state__actions">
+      <a class="btn btn--primary" href="/">На дашборд</a>
+      <a class="btn btn--ghost" href="/market">На рынок</a>
+    </div>
+  </div>
+</section>
+{{end}}

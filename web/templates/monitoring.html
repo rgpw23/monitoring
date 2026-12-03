@@ -1,0 +1,207 @@
+{{define "content"}}
+<section class="page-head reveal">
+  <div class="page-head__text">
+    <p class="eyebrow"><span class="eyebrow__line"></span>Наблюдение · корзина</p>
+    <h1>Мониторинг</h1>
+    <p class="lead">Предметы, которые вы отслеживаете. Здесь задаются вес в потребительской корзине и участие в расчёте CPI.</p>
+  </div>
+  <div class="page-head__actions">
+    <form method="post" action="/admin/collect">
+      {{template "csrf" .}}
+      <input type="hidden" name="back" value="/monitoring">
+      <button class="btn btn--primary" type="submit">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Обновить котировки
+      </button>
+    </form>
+    <a class="btn btn--ghost" href="/market">Рынок CS2</a>
+  </div>
+</section>
+
+<section class="card toolbar-card reveal">
+  <form class="toolbar" method="get" action="/monitoring">
+    <label class="search">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <input type="search" name="q" value="{{.Filter.Search}}" placeholder="Поиск по названию или market_hash_name" aria-label="Поиск предмета">
+    </label>
+    <input type="hidden" name="category" value="{{.Filter.Category}}">
+    <button class="btn btn--ghost" type="submit">Найти</button>
+    {{if or .Filter.Search .Filter.Category}}
+    <a class="btn btn--link" href="/monitoring">Сбросить</a>
+    {{end}}
+    <span class="toolbar__stat">В мониторинге: <b>{{.MonitoredCount}}</b> из {{.TotalCount}}</span>
+  </form>
+
+  <div class="chips">
+    <a class="chip {{if eq .Filter.Category ""}}is-active{{end}}" href="/monitoring?q={{.Filter.Search}}">Все</a>
+    {{range .Categories}}
+    <a class="chip {{if eq $.Filter.Category .}}is-active{{end}}" href="/monitoring?category={{.}}&q={{$.Filter.Search}}">{{.Label}}</a>
+    {{end}}
+  </div>
+</section>
+
+<section class="card table-card reveal">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Предмет</th>
+          <th scope="col">Категория</th>
+          <th scope="col" class="num">Вес</th>
+          <th scope="col" class="num">Steam</th>
+          <th scope="col" class="num">CSFloat</th>
+          <th scope="col" class="num">Спред</th>
+          <th scope="col" class="num">Δ 24ч</th>
+          <th scope="col"><span class="sr-only">Действия</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Items}}
+        <tr>
+          <td class="item-cell">
+            <a href="/items/{{.Item.ID}}">{{.Item.DisplayName}}</a>
+            <small>{{.Item.MarketHashName}}</small>
+            {{if .Item.InBasket}}<span class="tag tag--basket">корзина</span>{{end}}
+          </td>
+          <td>{{template "categoryBadge" .Item.Category}}</td>
+          <td class="num">{{weightPct .Item.Weight}}</td>
+          <td class="num">
+            {{with .Steam}}<span class="price">{{money .PriceCents}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="num">
+            {{with .CSFloat}}<span class="price price--cash">{{money .PriceCents}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="num">
+            {{with spreadOf .}}<span class="delta {{classPtr .}}">{{pctPtr .}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="num">
+            {{with steamChange .}}<span class="delta {{classPtr .}}">{{pctPtr .}}</span>{{else}}<span class="muted">—</span>{{end}}
+          </td>
+          <td class="actions">
+            <button type="button" class="btn btn--tiny"
+              data-edit
+              data-id="{{.Item.ID}}"
+              data-name="{{.Item.DisplayName}}"
+              data-hash="{{.Item.MarketHashName}}"
+              data-category="{{.Item.Category}}"
+              data-weight="{{.Item.Weight}}"
+              data-basket="{{.Item.InBasket}}">Изменить</button>
+            <form method="post" action="/items/{{.Item.ID}}/monitor" class="inline-form">
+              {{template "csrf" $}}
+              <input type="hidden" name="monitored" value="0">
+              <input type="hidden" name="back" value="/monitoring">
+              <button type="submit" class="btn btn--tiny btn--ghost">Убрать</button>
+            </form>
+          </td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="8">
+            <div class="empty-inline">
+              <strong>В мониторинге пока нет предметов.</strong>
+              <span>Добавьте их на странице «Рынок» или через форму ниже.</span>
+            </div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="grid-2 form-grid reveal" id="add-item">
+  <article class="card">
+    <header class="card__head">
+      <div>
+        <h2>Добавить предмет</h2>
+        <p class="card__sub">Имя должно точно совпадать с market_hash_name в Steam, включая износ.</p>
+      </div>
+    </header>
+    <form method="post" action="/items" class="form">
+      {{template "csrf" .}}
+      <label>
+        <span>market_hash_name <b class="req">*</b></span>
+        <input type="text" name="market_hash_name" required autocomplete="off" placeholder="AK-47 | Redline (Field-Tested)">
+      </label>
+      <label>
+        <span>Отображаемое имя</span>
+        <input type="text" name="display_name" autocomplete="off" placeholder="Необязательно — подставится автоматически">
+      </label>
+      <div class="form-row">
+        <label>
+          <span>Категория</span>
+          <select name="category">
+            <option value="">Определить автоматически</option>
+            {{range .Categories}}<option value="{{.}}">{{.Label}}</option>{{end}}
+          </select>
+        </label>
+        <label>
+          <span>Вес в корзине, 0–1</span>
+          <input type="number" name="weight" min="0" max="1" step="0.001" value="0">
+        </label>
+      </div>
+      <label class="checkbox">
+        <input type="checkbox" name="in_basket">
+        <span>Включить в потребительскую корзину</span>
+      </label>
+      <button class="btn btn--primary" type="submit">Добавить в мониторинг</button>
+    </form>
+  </article>
+
+  <aside class="card hint-card">
+    <h2>Как это работает</h2>
+    <ul class="hint-list">
+      <li><b>Мониторинг</b> — ваш личный список предметов. Его можно пополнять со страницы «Рынок» одним нажатием.</li>
+      <li><b>Вес</b> задаёт долю предмета в индексе CPI. Веса не обязаны суммироваться в единицу — при расчёте они нормализуются.</li>
+      <li><b>Вне корзины</b> предмет продолжает собирать цены и отображается в мониторинге, но не влияет на CPI.</li>
+      <li><b>Убрать</b> исключает предмет из списка наблюдения, но оставляет его в каталоге и сохраняет историю.</li>
+      <li><b>Удаление</b> из каталога стирает предмет и всю его историю котировок.</li>
+    </ul>
+    <div class="hint-example">
+      <span class="muted">Пример точного имени</span>
+      <code>★ Karambit | Doppler (Factory New)</code>
+    </div>
+  </aside>
+</section>
+
+<dialog id="editDialog" class="dialog" aria-labelledby="editTitle">
+  <form method="post" action="" id="editForm" class="form">
+    {{template "csrf" .}}
+    <input type="hidden" name="monitored" value="1">
+    <header class="dialog__head">
+      <div>
+        <h2 id="editTitle">Редактировать предмет</h2>
+        <p class="mono muted" id="editHash"></p>
+      </div>
+      <button type="button" class="dialog__close" data-close aria-label="Закрыть">×</button>
+    </header>
+    <label>
+      <span>Отображаемое имя</span>
+      <input type="text" name="display_name" id="editName" required>
+    </label>
+    <div class="form-row">
+      <label>
+        <span>Категория</span>
+        <select name="category" id="editCategory">
+          <option value="">Определить автоматически</option>
+          {{range .Categories}}<option value="{{.}}">{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <label>
+        <span>Вес в корзине, 0–1</span>
+        <input type="number" name="weight" id="editWeight" min="0" max="1" step="0.001">
+      </label>
+    </div>
+    <label class="checkbox">
+      <input type="checkbox" name="in_basket" id="editBasket">
+      <span>Включить в потребительскую корзину</span>
+    </label>
+    <div class="dialog__actions">
+      <button type="submit" class="btn btn--danger" id="editDelete" data-confirm-delete>Удалить из каталога</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn btn--ghost" data-close>Отмена</button>
+      <button type="submit" class="btn btn--primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
